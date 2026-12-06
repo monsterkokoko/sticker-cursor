@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sticker Cursor</title>
+<style>
+  * { cursor: none !important; box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh; overflow-x: hidden;
+    --fg: #1c1924; --muted: #6d6878; --card: rgba(255,255,255,.72); --line: rgba(28,25,36,.09);
+    --accent: #1c1924; --accent-fg: #fff;
+    background:
+      radial-gradient(1100px 600px at 12% 0%, #fbe7f1 0, transparent 60%),
+      radial-gradient(900px 620px at 95% 25%, #e2efff 0, transparent 60%),
+      radial-gradient(800px 500px at 50% 110%, #e8fbf2 0, transparent 60%),
+      #f5f3ef;
+    color: var(--fg);
+    transition: background .3s;
+  }
+  body.bg-dark {
+    --fg: #f2eff7; --muted: #9a94a8; --card: rgba(255,255,255,.05); --line: rgba(255,255,255,.09);
+    --accent: #f2eff7; --accent-fg: #14121a;
+    background:
+      radial-gradient(1100px 600px at 12% 0%, #2a1f3a 0, transparent 60%),
+      radial-gradient(900px 620px at 95% 25%, #14263a 0, transparent 60%),
+      #0e0d13;
+  }
+  body.bg-key { background: #00b140; }
+  body.bg-key .page { visibility: hidden; }
+
+  .page { max-width: 1180px; margin: 0 auto; padding: 28px 40px 60px; }
+  nav { display: flex; align-items: center; gap: 28px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -.02em; }
+  .logo i { width: 26px; height: 26px; border-radius: 9px; background: var(--th1); box-shadow: 0 0 0 3px #fff, 0 2px 6px rgba(0,0,0,.15); }
+  nav .links { display: flex; gap: 6px; margin-left: 20px; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 15px; padding: 8px 12px; border-radius: 10px; transition: background .15s, color .15s; }
+  nav a:hover { background: var(--line); color: var(--fg); }
+  nav .sp { flex: 1; }
+
+  .btn { border: 0; font: inherit; font-weight: 600; font-size: 16px; border-radius: 14px; padding: 15px 24px; transition: transform .15s cubic-bezier(.3,.7,.4,1.4), box-shadow .2s, background .2s; }
+  .btn:active { transform: scale(.94); }
+  .btn-primary { background: var(--accent); color: var(--accent-fg); box-shadow: 0 6px 20px rgba(20,15,30,.18); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(20,15,30,.24); }
+  .btn-ghost { background: var(--card); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(8px); }
+  .btn-ghost:hover { transform: translateY(-2px); }
+  .btn-sm { padding: 10px 16px; font-size: 14px; border-radius: 11px; }
+
+  .hero { padding: 90px 0 60px; max-width: 780px; }
+  .pill { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+  .pill b { color: var(--fg); }
+  h1 { font-size: 76px; line-height: .98; letter-spacing: -.045em; margin: 22px 0 20px; font-weight: 750; }
+  h1 em { font-style: normal; background: linear-gradient(100deg, #ff8fc8, #a98bff 35%, #6cc6ff 65%, #5fe0b0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  body.th-yellow h1 em { background-image: linear-gradient(100deg, #ffb800, #ffd21f 50%, #ffc400); }
+  body.th-emerald h1 em { background-image: linear-gradient(100deg, #078f63, #10c98a 50%, #0aa874); }
+  .hero p { font-size: 20px; line-height: 1.5; color: var(--muted); max-width: 560px; margin: 0 0 34px; }
+  .cta { display: flex; gap: 12px; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 30px; }
+  .card { background: var(--card); border-radius: 22px; padding: 26px; box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(10px); transition: transform .25s cubic-bezier(.3,.7,.4,1.3), box-shadow .25s; }
+  .card:hover { transform: translateY(-5px); box-shadow: inset 0 0 0 1px var(--line), 0 16px 40px rgba(20,15,30,.10); }
+  .card .ic { width: 44px; height: 44px; border-radius: 13px; margin-bottom: 18px; }
+  .card h3 { margin: 0 0 8px; font-size: 19px; letter-spacing: -.01em; }
+  .card p { margin: 0 0 18px; color: var(--muted); line-height: 1.5; font-size: 15px; }
+  .card .more { font-weight: 600; font-size: 14px; color: var(--fg); }
+
+  .row { display: flex; gap: 14px; align-items: center; margin-top: 26px; flex-wrap: wrap; }
+  .seg { display: inline-flex; padding: 4px; border-radius: 13px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+  .seg button { border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); padding: 9px 16px; border-radius: 10px; transition: background .2s, color .2s; }
+  .seg button.on { background: var(--accent); color: var(--accent-fg); }
+  .sw { width: 50px; height: 30px; border-radius: 999px; background: var(--line); position: relative; border: 0; transition: background .25s; }
+  .sw::after { content: ""; position: absolute; left: 4px; top: 4px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.2); transition: transform .25s cubic-bezier(.3,.7,.4,1.4); }
+  body.th-yellow { --th1: #ffd21f; --th2: #ffe45c; }
+  body.th-emerald { --th1: #10c98a; --th2: #4af0b0; }
+  .card .ic { background: linear-gradient(135deg, var(--th2), var(--th1)); }
+  body.th-yellow .sw.on { background: #f5b400; }
+  body.th-emerald .sw.on { background: #10b981; }
+  .sw.on::after { transform: translateX(20px); }
+  .lbl { font-size: 14px; color: var(--muted); }
+
+  /* ---------- control panel ---------- */
+  #panel { position: fixed; right: 18px; bottom: 18px; z-index: 9000; width: 250px; padding: 14px; border-radius: 18px;
+    background: rgba(20,18,26,.86); color: #eee; font-size: 12.5px; backdrop-filter: blur(14px);
+    box-shadow: 0 12px 40px rgba(0,0,0,.25); transition: opacity .2s, transform .2s; }
+  #panel.hidden { opacity: 0; transform: translateY(10px); pointer-events: none; }
+  #panel h4 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #a49eb3; font-weight: 600; }
+  #panel .g { margin-bottom: 11px; }
+  #panel .g > span { display: block; margin-bottom: 5px; color: #b9b3c6; }
+  #panel .opts { display: flex; gap: 4px; background: rgba(255,255,255,.07); border-radius: 10px; padding: 3px; }
+  #panel .opts button { flex: 1; border: 0; background: transparent; color: #cfc9da; font: inherit; font-weight: 600; padding: 7px 4px; border-radius: 8px; }
+  #panel .opts button.on { background: #fff; color: #15131b; }
+  #panel input[type=range] { width: 100%; accent-color: #c9b6ff; }
+  #panel .hint { color: #8d879a; font-size: 11.5px; line-height: 1.5; margin-top: 4px; }
+
+  /* ---------- sticker cursor ---------- */
+  #fx { position: fixed; inset: 0; pointer-events: none; z-index: 9998; }
+  #cur { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 9999; will-change: transform; perspective: 520px; }
+  #shadow { position: absolute; inset: 0; will-change: transform, filter, opacity; }
+  #shw { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .l-shadow { background: #2a1d3d; }
+  body.bg-dark .l-shadow { background: #000; }
+  #stk { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+  .strip { position: absolute; left: 0; width: 100%; transform-style: preserve-3d; transform-origin: 50% 0; }
+  .face { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .face.back { transform: rotateX(180deg); }
+  .flip { position: absolute; inset: 0; transform: scaleY(-1); }
+  .inner { position: absolute; left: 0; }
+  .L { position: absolute; inset: 0; }
+  .m-base { -webkit-mask: var(--base) 0 0 / 100% 100% no-repeat; mask: var(--base) 0 0 / 100% 100% no-repeat; }
+  .m-body { -webkit-mask: var(--body) 0 0 / 100% 100% no-repeat; mask: var(--body) 0 0 / 100% 100% no-repeat; }
+  .l-base { background: var(--base) 0 0 / 100% 100% no-repeat; }
+  .l-irid { background: var(--irid); }
+  .l-det { background: var(--detail) 0 0 / 100% 100% no-repeat; }
+  .l-gloss { background: linear-gradient(118deg, transparent 30%, rgba(255,255,255,.35) 42%, rgba(255,255,255,.9) 50%, rgba(255,255,255,.35) 58%, transparent 70%);
+    background-size: 300% 300%; background-position: var(--gl) var(--gl); opacity: var(--glo); }
+  .l-light { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .l-dk { background: #1b1028; opacity: 0; }
+  .l-paper { background: linear-gradient(160deg, #f4f2ee, #dedad3); }
+</style>
+</head>
+<body class="th-yellow">
+
+<div class="page">
+  <nav>
+    <div class="logo"><i></i>Glide</div>
+    <div class="links">
+      <a href="#" data-x>Продукт</a><a href="#" data-x>Решения</a><a href="#" data-x>Цены</a><a href="#" data-x>Блог</a>
+    </div>
+    <div class="sp"></div>
+    <a href="#" data-x>Войти</a>
+    <button class="btn btn-primary btn-sm">Начать бесплатно</button>
+  </nav>
+
+  <section class="hero">
+    <span class="pill"><b>Новое</b> Версия 2.0 уже здесь →</span>
+    <h1>Интерфейс, который <em>прилипает</em>.</h1>
+    <p>Всё, что нужно команде, в одном месте. Быстро, красиво и с вниманием к каждой мелочи — даже к курсору.</p>
+    <div class="cta">
+      <button class="btn btn-primary">Попробовать бесплатно</button>
+      <button class="btn btn-ghost">Смотреть демо ▶</button>
+    </div>
+    <div class="row">
+      <div class="seg" data-seg><button class="on">Месяц</button><button>Год</button><button>Навсегда</button></div>
+      <button class="sw on" data-sw></button><span class="lbl">Уведомления</span>
+      <button class="sw" data-sw></button><span class="lbl">Тёмная тема</span>
+    </div>
+  </section>
+
+  <section class="cards">
+    <div class="card" data-hover>
+      <div class="ic"></div>
+      <h3>Мгновенный старт</h3><p>Подключите команду за пару минут — без настройки и инструкций.</p><span class="more">Подробнее →</span>
+    </div>
+    <div class="card" data-hover>
+      <div class="ic"></div>
+      <h3>Совместная работа</h3><p>Комментарии, упоминания и правки в реальном времени.</p><span class="more">Подробнее →</span>
+    </div>
+    <div class="card" data-hover>
+      <div class="ic"></div>
+      <h3>Аналитика</h3><p>Понятные отчёты, которые не стыдно показать инвесторам.</p><span class="more">Подробнее →</span>
+    </div>
+  </section>
+</div>
+
+<div id="panel">
+  <h4>Курсор · настройки</h4>
+  <div class="g"><span>Цвет</span>
+    <div class="opts" id="o-theme"><button data-v="yellow" class="on">Жёлтый</button><button data-v="emerald">Изумрудный</button></div></div>
+  <div class="g"><span>Фон</span>
+    <div class="opts" id="o-bg"><button data-v="light" class="on">Светлый</button><button data-v="dark">Тёмный</button><button data-v="key">Хромакей</button></div></div>
+  <div class="g"><span>Размер</span><input type="range" id="o-size" min="0.5" max="1.4" step="0.05" value="0.8"></div>
+  <div class="g"><span>Сила парения</span><input type="range" id="o-int" min="0.3" max="1.8" step="0.05" value="1.1"></div>
+  <div class="hint">H — скрыть панель · 1/2 — цвет · B — фон</div>
+</div>
+
+<canvas id="fx"></canvas>
+<div id="cur"><div id="shadow"></div><div id="stk"></div></div>
+
+<script>
+(() => {
+  // ================== SVG stickers ==================
+  const VW = 100, VH = 112;
+  const svg = inner => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VW} ${VH}" width="${VW*4}" height="${VH*4}">${inner}</svg>`;
+  const uri = s => `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}")`;
+  const star = (x, y, r) => `M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}Z`;
+
+  const ARROW = 'M16 14 L16 82 L33 67 L45 94 L57 89 L45 63 L66 63 Z';
+  const HAND = [
+    '<rect x="22" y="56" width="15" height="32" rx="7.5" transform="rotate(-30 29.5 72)"/>',
+    '<rect x="38" y="14" width="17" height="56" rx="8.5"/>',
+    '<rect x="54" y="42" width="14" height="30" rx="7"/>',
+    '<rect x="66" y="46" width="13" height="28" rx="6.5"/>',
+    '<rect x="77" y="52" width="11" height="24" rx="5.5"/>',
+    '<rect x="34" y="56" width="52" height="40" rx="16"/>',
+  ].join('');
+
+  // monochrome themes: one hue, gentle top-light → bottom-shade; the shine comes from the moving highlight
+  const THEMES = {
+    yellow: {
+      irid: 'linear-gradient(160deg,#ffe766 0%,#ffd726 40%,#ffc800 75%,#ffbb00 100%)',
+      rim: 'rgba(200,120,0,.30)', line: 'rgba(170,100,0,.45)', shade: '110,60,0',
+      fx: ['#ffd21f', '#ffc400', '#ffe45c', '#ffcf2e'],
+      accent: '#ffbf00',
+    },
+    emerald: {
+      irid: 'linear-gradient(160deg,#4af0b0 0%,#18d395 40%,#0bb57d 75%,#08a06d 100%)',
+      rim: 'rgba(0,95,62,.32)', line: 'rgba(0,80,52,.5)', shade: '0,55,36',
+      fx: ['#10c98a', '#0bb57d', '#3ee8a6', '#18d395'],
+      accent: '#0fbf83',
+    },
+  };
+
+  function makeShapes(th) {
+    const T = THEMES[th];
+    const arrowBase = svg(
+      `<path d="${ARROW}" fill="none" stroke="rgba(40,30,60,.16)" stroke-width="25" stroke-linejoin="round" transform="translate(0 1.3)"/>` +
+      `<path d="${ARROW}" fill="#fff" stroke="#fff" stroke-width="22" stroke-linejoin="round"/>` +
+      `<path d="${ARROW}" fill="#f4f1f6" stroke="#f4f1f6" stroke-width="5" stroke-linejoin="round"/>`);
+    const arrowBody = svg(`<path d="${ARROW}" fill="#000" stroke="#000" stroke-width="5" stroke-linejoin="round"/>`);
+    const arrowDet = svg(
+      `<path d="${ARROW}" fill="none" stroke="${T.rim}" stroke-width="5" stroke-linejoin="round"/>` +
+      `<path d="${ARROW}" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="1.2" stroke-linejoin="round"/>` +
+      `<path d="M21 30 L21 62" stroke="rgba(255,255,255,.8)" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<path d="${star(31, 50, 5.5)}" fill="#fff" opacity=".95"/>` +
+      `<circle cx="38" cy="40" r="1.6" fill="#fff" opacity=".9"/>`);
+
+    const handBase = svg(
+      `<g fill="none" stroke="rgba(40,30,60,.16)" stroke-width="25" transform="translate(0 1.3)">${HAND}</g>` +
+      `<g fill="#fff" stroke="#fff" stroke-width="22">${HAND}</g>` +
+      `<g fill="#f4f1f6">${HAND}</g>`);
+    const handBody = svg(`<g fill="#000">${HAND}</g>`);
+    const handDet = svg(
+      `<g stroke="${T.line}" stroke-width="1.4" stroke-linecap="round" fill="none">` +
+      `<path d="M54.5 47 L54.5 64"/><path d="M66.5 51 L66.5 66"/><path d="M77.5 57 L77.5 70"/>` +
+      `<path d="M41 52 Q46.5 54 52 52" opacity=".6"/><path d="M38 76 Q35 81 37 87" opacity=".7"/></g>` +
+      `<rect x="41.5" y="17.5" width="10" height="10" rx="4" fill="#fff" opacity=".55"/>` +
+      `<path d="M41.5 34 L41.5 50" stroke="rgba(255,255,255,.8)" stroke-width="2.4" stroke-linecap="round"/>` +
+      `<path d="${star(68, 82, 5)}" fill="#fff" opacity=".95"/>` +
+      `<circle cx="58" cy="86" r="1.5" fill="#fff" opacity=".9"/>`);
+
+    return {
+      arrow: { hx: 16, hy: 14, base: uri(arrowBase), body: uri(arrowBody), detail: uri(arrowDet) },
+      hand:  { hx: 46.5, hy: 14, base: uri(handBase), body: uri(handBody), detail: uri(handDet) },
+    };
+  }
+
+  // ================== state ==================
+  const cur = document.getElementById('cur');
+  const stk = document.getElementById('stk');
+  const shadow = document.getElementById('shadow');
+  const N = 20;          // strips for the bend
+  const R = 1.45;        // supersample: render big, scale down at rest (crisp when lifted)
+  let S = 0.8, I = 1.1;  // size, float intensity
+  let theme = 'yellow', shapes = makeShapes(theme), shapeName = 'arrow';
+  let W, H, h, strips = [], shStrips = [], flat, flatLight, chainRoot;
+  const angs = new Float32Array(64), lights = new Float32Array(64);
+
+  function el(tag, cls) { const e = document.createElement(tag); if (cls) e.className = cls; return e; }
+
+  function build() {
+    W = VW * S * R; H = VH * S * R; h = H / N;
+    cur.style.width = W + 'px'; cur.style.height = H + 'px';
+    stk.innerHTML = ''; strips = [];
+    // one solid face, used whenever the sticker is flat (no strip seams at all)
+    flat = el('div', 'L');
+    const fin = el('div', 'inner'); fin.style.cssText = `top:0;width:${W}px;height:${H}px`;
+    fin.append(el('div', 'L l-base'), el('div', 'L l-irid m-body'), el('div', 'L l-det'), el('div', 'L l-gloss m-base'));
+    flatLight = el('div', 'L m-base'); fin.append(flatLight); flat.append(fin);
+    stk.append(flat);
+    let parent = stk;
+    for (let i = 0; i < N; i++) {
+      const st = el('div', 'strip');
+      st.style.top = (i === 0 ? 0 : h) + 'px';
+      st.style.height = h + 'px';
+      if (i === 0) chainRoot = st;
+      // front
+      const f = el('div', 'face'); f.style.height = (h + 0.9) + 'px';
+      const inn = el('div', 'inner'); inn.style.cssText = `top:${-i*h}px;width:${W}px;height:${H}px`;
+      inn.append(el('div', 'L l-base'), el('div', 'L l-irid m-body'), el('div', 'L l-det'), el('div', 'L l-gloss m-base'));
+      f.append(inn);
+      // lighting lives on the face itself as a vertical gradient that blends into the neighbours → no steps
+      const hl = el('div', 'l-light m-base');
+      const mpos = `0px ${-i*h}px`, msz = `${W}px ${H}px`;
+      hl.style.webkitMaskPosition = hl.style.maskPosition = mpos;
+      hl.style.webkitMaskSize = hl.style.maskSize = msz;
+      f.append(hl);
+      const dk = null;
+      // back (paper side)
+      const b = el('div', 'face back'); b.style.height = (h + 0.9) + 'px';
+      const fl = el('div', 'flip');
+      const bin = el('div', 'inner'); bin.style.cssText = `top:${-i*h}px;width:${W}px;height:${H}px`;
+      const bdk = el('div', 'L l-dk m-base');
+      bin.append(el('div', 'L l-paper m-base'), bdk); fl.append(bin); b.append(fl);
+      st.append(f, b);
+      parent.append(st); parent = st;
+      strips.push({ st, hl, dk, bdk, a: 0 });
+    }
+    // shadow = same bent chain, flattened orthographically by the blur filter → footprint follows the curl
+    shadow.innerHTML = ''; shStrips = [];
+    const shw = el('div'); shw.id = 'shw'; shadow.append(shw);
+    parent = shw;
+    for (let i = 0; i < N; i++) {
+      const st = el('div', 'strip');
+      st.style.top = (i === 0 ? 0 : h) + 'px'; st.style.height = h + 'px';
+      const f = el('div', 'face'); f.style.height = (h + 0.9) + 'px'; f.style.backfaceVisibility = 'visible';
+      const inn = el('div', 'inner'); inn.style.cssText = `top:${-i*h}px;width:${W}px;height:${H}px`;
+      inn.append(el('div', 'L l-shadow m-base')); f.append(inn); st.append(f);
+      parent.append(st); parent = st; shStrips.push(st);
+    }
+    applyShape();
+  }
+
+  function applyShape() {
+    const sh = shapes[shapeName];
+    cur.style.setProperty('--base', sh.base);
+    cur.style.setProperty('--body', sh.body);
+    cur.style.setProperty('--detail', sh.detail);
+    cur.style.setProperty('--irid', THEMES[theme].irid);
+    const ox = sh.hx * S * R, oy = sh.hy * S * R;
+    cur.style.perspectiveOrigin = `${ox}px ${oy}px`;
+    stk.style.transformOrigin = `${ox}px ${oy}px`;
+    shadow.style.transformOrigin = `${ox}px ${oy}px`;
+    if (shadow.firstChild) shadow.firstChild.style.transformOrigin = `${ox}px ${oy}px`;
+  }
+
+  // ---------- springs ----------
+  const sp = (x = 0) => ({ x, v: 0 });
+  function step(s, target, k, c, dt) { const f = -k * (s.x - target) - c * s.v; s.v += f * dt; s.x += s.v * dt; }
+
+  const mouse = { x: innerWidth / 2, y: innerHeight / 2 };
+  const prev = { x: mouse.x, y: mouse.y };
+  const px = sp(mouse.x), py = sp(mouse.y);
+  const peel = sp(0), lift = sp(0), press = sp(1);
+  const tX = sp(0), tY = sp(0), rZ = sp(0);
+  let speed = 0, svx = 0, svy = 0, lastMove = -1e9, pressed = false;
+  let flashT = 9;   // seconds since click flash
+
+  // ---------- input ----------
+  const HOVER_SEL = 'a, button, [data-hover], input[type=range], label';
+  addEventListener('mousemove', e => {
+    mouse.x = e.clientX; mouse.y = e.clientY;
+    const want = e.target.closest && e.target.closest(HOVER_SEL) ? 'hand' : 'arrow';
+    if (want !== shapeName) { shapeName = want; applyShape(); press.v += want === 'hand' ? 3.2 : 2; }
+  });
+  addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    pressed = true; flashT = 0;
+    press.v -= 6;
+    burst(e.clientX, e.clientY);
+  });
+  addEventListener('mouseup', e => {
+    if (e.button !== 0) return;
+    pressed = false; press.v += 5;
+    rings.push({ x: e.clientX, y: e.clientY, t: 0, dur: .4, r0: 10, maxR: 48, w: 5 });
+  });
+  document.addEventListener('click', e => { if (e.target.closest('a')) e.preventDefault(); });
+
+  // ================== main loop ==================
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const D2R = Math.PI / 180;
+  let last = performance.now(), time = 0;
+
+  function frame(now) {
+    let dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
+
+    // mouse velocity
+    const dx = mouse.x - prev.x, dy = mouse.y - prev.y; prev.x = mouse.x; prev.y = mouse.y;
+    if (Math.abs(dx) + Math.abs(dy) > 0.6) lastMove = now;
+    const a = 1 - Math.exp(-dt * 10);
+    const ivx = dt > 0 ? dx / dt : 0, ivy = dt > 0 ? dy / dt : 0;
+    svx = lerp(svx, ivx, a); svy = lerp(svy, ivy, a);
+    speed = Math.hypot(svx, svy);
+    const moving = !pressed && (now - lastMove < 130) && speed > 25;
+
+    // ordering: start → tail peels first, then the whole sticker lifts.
+    //           stop  → it comes down still curled, tip touches, then rolls flat to the tail.
+    let peelT, liftT, pk, pc, lk, lc;
+    if (pressed) { peelT = 0; liftT = 0; pk = 900; pc = 55; lk = 900; lc = 50; }
+    else if (moving) {
+      peelT = 1; pk = 420; pc = 26;
+      liftT = peel.x > 0.55 ? 1 + 0.05 * Math.sin(time * 3.2) : 0; lk = 150; lc = 12.5;
+    } else {
+      liftT = 0; lk = 120; lc = 12;
+      peelT = lift.x > 0.12 ? 1 : 0; pk = 120; pc = 17;
+    }
+
+    // substeps for stability
+    const n = Math.ceil(dt / (1 / 240)), d = dt / n;
+    const L = clamp(lift.x, 0, 1.2);
+    const posK = pressed ? 2600 : lerp(1800, 230, clamp(L, 0, 1)), posC = 2 * Math.sqrt(posK) * 0.7;
+    const tiltTX = clamp(-svy * 0.03, -30, 30) * clamp(L, 0, 1) * I;
+    const tiltTY = clamp(svx * 0.03, -30, 30) * clamp(L, 0, 1) * I;
+    const rotTZ = clamp(svx * 0.014, -18, 18) * clamp(L, 0, 1) * I;
+    for (let i = 0; i < n; i++) {
+      step(peel, peelT, pk, pc, d); step(lift, liftT, lk, lc, d);
+      step(press, pressed ? 0.84 : 1, 520, 16, d);
+      step(px, mouse.x, posK, posC, d); step(py, mouse.y, posK, posC, d);
+      step(tX, tiltTX, 110, 9, d); step(tY, tiltTY, 110, 9, d); step(rZ, rotTZ, 70, 6, d);
+    }
+    peel.x = clamp(peel.x, -0.05, 1.15);
+
+    const lc01 = clamp(lift.x, 0, 1);
+    const Ic = Math.min(I, 1.4);
+
+    // ---- bend of the sticker (per strip) ----
+    const front = 1.1 - 0.82 * clamp(peel.x, 0, 1.1);     // peel line travels tail → tip (fully off the end at rest)
+    const kPeel = (125 * Ic) / (0.72 * N);                  // deg per strip in the peeled part
+    const flap = (0.9 + Math.min(speed / 900, 1) * 2.6) * I; // in-air flutter amplitude
+    const sh = shapes[shapeName];
+    const phi = tY.x * D2R, cphi = Math.cos(phi), sphi = Math.sin(phi);
+    const lightAt = deg => {   // light from top-left-front; 0 = same as a flat sticker
+      const th = deg * D2R;
+      return (-0.3 * sphi * Math.cos(th) + 0.6 * Math.sin(th) + 0.75 * cphi * Math.cos(th)) / 1.006 - 0.745;
+    };
+    const shade = THEMES[theme].shade;
+    const lightCol = v => v >= 0 ? `rgba(255,255,255,${clamp(v * 2.2, 0, 0.38).toFixed(3)})`
+                                 : `rgba(${shade},${clamp(-v * 1.1, 0, 0.6).toFixed(3)})`;
+    let cum = tX.x, maxA = 0;
+    for (let i = 0; i < N; i++) {
+      const s = (i + 0.5) / N;
+      const aPeel = smooth(front - 0.07, front + 0.07, s) * kPeel;
+      const aAir = 1.0 * I + flap * Math.sin(time * 8.5 - s * 4.6) * (0.35 + s);
+      const ang = lerp(aPeel, aAir, lc01);
+      angs[i] = ang; maxA = Math.max(maxA, Math.abs(ang));
+      cum += ang; lights[i] = lightAt(cum);
+    }
+    const isFlat = maxA < 0.06;
+    flat.style.display = isFlat ? '' : 'none';
+    chainRoot.style.visibility = isFlat ? 'hidden' : 'visible';
+    if (isFlat) {
+      flatLight.style.background = lightCol(lightAt(tX.x));
+      for (let i = 0; i < N; i++) shStrips[i].style.transform = 'none';
+    } else {
+      for (let i = 0; i < N; i++) {
+        const S_ = strips[i];
+        S_.st.style.transform = shStrips[i].style.transform = `rotateX(${angs[i].toFixed(2)}deg)`;
+        const top = i === 0 ? lights[0] : (lights[i - 1] + lights[i]) / 2;
+        const bot = i === N - 1 ? lights[i] : (lights[i] + lights[i + 1]) / 2;
+        S_.hl.style.background = `linear-gradient(${lightCol(top)} 0px, ${lightCol(bot)} ${h.toFixed(2)}px)`;
+        S_.bdk.style.opacity = clamp(0.12 - (lights[i] + 0.745) * 0.35, 0, 0.5).toFixed(3);
+      }
+    }
+
+    // ---- whole sticker ----
+    const base = 1 / R;
+    const scale = base * (1 + 0.36 * lift.x * I) * press.x;
+    const upX = -3 * lc01 * I, upY = -9 * lc01 * I;
+    stk.style.transform =
+      `translate(${upX.toFixed(2)}px,${upY.toFixed(2)}px) scale(${scale.toFixed(4)}) rotateZ(${rZ.x.toFixed(2)}deg) rotateX(${tX.x.toFixed(2)}deg) rotateY(${tY.x.toFixed(2)}deg)`;
+    const ox = sh.hx * S * R, oy = sh.hy * S * R;
+    cur.style.transform = `translate3d(${(px.x - ox).toFixed(2)}px,${(py.x - oy).toFixed(2)}px,0)`;
+
+    // shadow: tight when stuck, far & soft when floating
+    const sl = Math.max(0, lift.x) * I;
+    const shx = 1.5 + 20 * sl, shy = 3 + 34 * sl;
+    shadow.style.transform = `translate(${shx.toFixed(2)}px,${shy.toFixed(2)}px) scale(${(base * (1 + 0.12 * sl) * press.x).toFixed(4)})`;
+    shadow.firstChild.style.transform = `rotateZ(${rZ.x.toFixed(2)}deg) rotateX(${tX.x.toFixed(2)}deg) rotateY(${tY.x.toFixed(2)}deg)`;
+    shadow.style.filter = `blur(${(1.2 + 11 * sl).toFixed(2)}px)`;
+    shadow.style.opacity = (0.34 - 0.16 * Math.min(sl, 1)).toFixed(3);
+
+    // highlight slides across with tilt + position; a click sweeps it across fast
+    flashT += dt;
+    const fl = flashT < 0.45 ? smooth(0, 0.45, flashT) : 1;
+    const glv = 100 - (tY.x * 1.6 - tX.x * 0.8 + (px.x / innerWidth) * 45 + 28);
+    cur.style.setProperty('--gl', (flashT < 0.45 ? lerp(-10, 110, fl) : glv).toFixed(1) + '%');
+    cur.style.setProperty('--glo', (flashT < 0.45 ? 1 : 0.45 + 0.3 * lc01).toFixed(2));
+
+    drawFx(dt);
+    requestAnimationFrame(frame);
+  }
+
+  // ================== click effects ==================
+  const cv = document.getElementById('fx'), ctx = cv.getContext('2d');
+  let DPR = 1;
+  function resize() { DPR = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; }
+  addEventListener('resize', resize); resize();
+  const parts = [], rings = [], lines = [], flashes = [];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  function burst(x, y) {
+    const T = THEMES[theme];
+    flashes.push({ x, y, t: 0, dur: 0.3 });
+    rings.push({ x, y, t: 0, dur: 0.55, r0: 12, maxR: 105 * S / 0.8, w: 13 });
+    rings.push({ x, y, t: -0.07, dur: 0.7, r0: 12, maxR: 160 * S / 0.8, w: 4 });
+    const nl = 12, off = Math.random();
+    for (let k = 0; k < nl; k++) lines.push({ x, y, a: (k + off) / nl * Math.PI * 2, t: 0, dur: 0.38, len: rnd(0.8, 1.25) });
+    for (let k = 0; k < 24; k++) {
+      const ang = Math.random() * Math.PI * 2, v = rnd(260, 720) * S / 0.8;
+      const types = ['star', 'star', 'dot', 'conf'];
+      parts.push({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 120, t: 0, life: rnd(0.6, 1.05),
+        size: rnd(5, 11), rot: Math.random() * 6, vr: rnd(-12, 12), type: types[k % 4], c: T.fx[k % T.fx.length] });
+    }
+  }
+
+  function starPath(r) {
+    ctx.beginPath();
+    ctx.moveTo(0, -r); ctx.quadraticCurveTo(0, 0, r, 0); ctx.quadraticCurveTo(0, 0, 0, r);
+    ctx.quadraticCurveTo(0, 0, -r, 0); ctx.quadraticCurveTo(0, 0, 0, -r); ctx.closePath();
+  }
+
+  function drawFx(dt) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    const T = THEMES[theme];
+
+    for (let i = flashes.length - 1; i >= 0; i--) {
+      const f = flashes[i]; f.t += dt; const p = f.t / f.dur; if (p >= 1) { flashes.splice(i, 1); continue; }
+      const r = 30 + 60 * (1 - Math.pow(1 - p, 3));
+      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+      g.addColorStop(0, `rgba(255,255,255,${0.95 * (1 - p)})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, 7); ctx.fill();
+    }
+
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i]; r.t += dt; if (r.t < 0) continue; const p = r.t / r.dur; if (p >= 1) { rings.splice(i, 1); continue; }
+      const e = 1 - Math.pow(1 - p, 3), rad = r.r0 + (r.maxR - r.r0) * e;
+      const g = T.accent;
+      ctx.globalAlpha = 1 - p;
+      ctx.lineWidth = r.w * (1 - p) + 1.5 + 3; ctx.strokeStyle = '#fff';
+      ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, 7); ctx.stroke();
+      ctx.lineWidth = r.w * (1 - p) + 1.5; ctx.strokeStyle = g; ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.lineCap = 'round';
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const l = lines[i]; l.t += dt; const p = l.t / l.dur; if (p >= 1) { lines.splice(i, 1); continue; }
+      const e = 1 - Math.pow(1 - p, 2.5);
+      const sc = S / 0.8, r1 = (24 + 62 * e * l.len) * sc, r2 = r1 + 26 * (1 - p) * l.len * sc;
+      const c = Math.cos(l.a), s = Math.sin(l.a);
+      ctx.beginPath(); ctx.moveTo(l.x + c * r1, l.y + s * r1); ctx.lineTo(l.x + c * r2, l.y + s * r2);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 8 * (1 - p) + 2; ctx.stroke();
+      ctx.strokeStyle = T.accent; ctx.lineWidth = 4.5 * (1 - p) + 1; ctx.stroke();
+    }
+
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const q = parts[i]; q.t += dt; const p = q.t / q.life; if (p >= 1) { parts.splice(i, 1); continue; }
+      const drag = Math.exp(-dt * 3.2);
+      q.vx *= drag; q.vy = q.vy * drag + 900 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt;
+      const sz = q.size * (p < 0.15 ? p / 0.15 : 1 - Math.pow((p - 0.15) / 0.85, 2) * 0.9);
+      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
+      ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.fillStyle = q.c;
+      ctx.shadowColor = 'rgba(30,20,50,.18)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1.5;
+      if (q.type === 'star') { starPath(sz); ctx.lineWidth = 3; ctx.stroke(); ctx.shadowColor = 'transparent'; ctx.fill(); }
+      else if (q.type === 'dot') { ctx.beginPath(); ctx.arc(0, 0, sz * 0.55, 0, 7); ctx.lineWidth = 2.5; ctx.stroke(); ctx.shadowColor = 'transparent'; ctx.fill(); }
+      else { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-sz * .35, -sz * .6, sz * .7, sz * 1.2, 2) : ctx.rect(-sz * .35, -sz * .6, sz * .7, sz * 1.2);
+        ctx.lineWidth = 2.5; ctx.stroke(); ctx.shadowColor = 'transparent'; ctx.fill(); }
+      ctx.restore();
+    }
+  }
+
+  // ================== page / panel wiring ==================
+  function setTheme(t) {
+    theme = t; shapes = makeShapes(t); applyShape();
+    document.body.classList.remove('th-yellow', 'th-emerald');
+    document.body.classList.add('th-' + t);
+    document.querySelectorAll('#o-theme button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+  }
+  const BGS = ['light', 'dark', 'key'];
+  let bg = 'light';
+  function setBg(v) {
+    bg = v; document.body.classList.remove('bg-dark', 'bg-key');
+    if (v !== 'light') document.body.classList.add('bg-' + v);
+    document.querySelectorAll('#o-bg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  }
+  document.querySelectorAll('#o-theme button').forEach(b => b.onclick = () => setTheme(b.dataset.v));
+  document.querySelectorAll('#o-bg button').forEach(b => b.onclick = () => setBg(b.dataset.v));
+  document.getElementById('o-size').oninput = e => { S = +e.target.value; build(); };
+  document.getElementById('o-int').oninput = e => { I = +e.target.value; };
+  addEventListener('keydown', e => {
+    if (e.key === 'h' || e.key === 'H' || e.key === 'р' || e.key === 'Р') document.getElementById('panel').classList.toggle('hidden');
+    if (e.key === '1') setTheme('yellow');
+    if (e.key === '2') setTheme('emerald');
+    if (e.key === 'b' || e.key === 'B' || e.key === 'и' || e.key === 'И') setBg(BGS[(BGS.indexOf(bg) + 1) % 3]);
+  });
+  document.querySelectorAll('[data-seg]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
+    g.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  }));
+  document.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => b.classList.toggle('on'));
+
+  build();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
