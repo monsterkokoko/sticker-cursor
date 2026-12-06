@@ -249,6 +249,7 @@
   const stk = document.getElementById('stk');
   const shadow = document.getElementById('shadow');
   const N = 20;          // strips for the bend
+  const OV = 3;          // strip overlap (internal px) — must cover anti-aliased seams after downscaling
   const R = 1.45;        // supersample: render big, scale down at rest (crisp when lifted)
   let S = 0.8, I = 1.1;  // size, float intensity
   let theme = 'yellow', shapes = makeShapes(theme), shapeName = 'arrow';
@@ -274,7 +275,7 @@
       st.style.height = h + 'px';
       if (i === 0) chainRoot = st;
       // front
-      const f = el('div', 'face'); f.style.height = (h + 0.9) + 'px';
+      const f = el('div', 'face'); f.style.height = (h + OV) + 'px';
       const inn = el('div', 'inner'); inn.style.cssText = `top:${-i*h}px;width:${W}px;height:${H}px`;
       inn.append(el('div', 'L l-base'), el('div', 'L l-irid m-body'), el('div', 'L l-det'), el('div', 'L l-gloss m-base'));
       f.append(inn);
@@ -286,7 +287,7 @@
       f.append(hl);
       const dk = null;
       // back (paper side)
-      const b = el('div', 'face back'); b.style.height = (h + 0.9) + 'px';
+      const b = el('div', 'face back'); b.style.height = (h + OV) + 'px';
       const fl = el('div', 'flip');
       const bin = el('div', 'inner'); bin.style.cssText = `top:${-i*h}px;width:${W}px;height:${H}px`;
       const bdk = el('div', 'L l-dk m-base');
@@ -302,7 +303,7 @@
     for (let i = 0; i < N; i++) {
       const st = el('div', 'strip');
       st.style.top = (i === 0 ? 0 : h) + 'px'; st.style.height = h + 'px';
-      const f = el('div', 'face'); f.style.height = (h + 0.9) + 'px'; f.style.backfaceVisibility = 'visible';
+      const f = el('div', 'face'); f.style.height = (h + OV) + 'px'; f.style.backfaceVisibility = 'visible';
       const inn = el('div', 'inner'); inn.style.cssText = `top:${-i*h}px;width:${W}px;height:${H}px`;
       inn.append(el('div', 'L l-shadow m-base')); f.append(inn); st.append(f);
       parent.append(st); parent = st; shStrips.push(st);
@@ -410,8 +411,8 @@
     const n = Math.ceil(dt / (1 / 240)), d = dt / n;
     const L = clamp(lift.x, 0, 1.2);
     const posK = pressed ? 2600 : lerp(1800, 230, clamp(L, 0, 1)), posC = 2 * Math.sqrt(posK) * 0.7;
-    const tiltTX = clamp(-svy * 0.03, -30, 30) * clamp(L, 0, 1) * I;
-    const tiltTY = clamp(svx * 0.03, -30, 30) * clamp(L, 0, 1) * I;
+    const tiltTX = clamp(-svy * 0.03, -22, 22) * clamp(L, 0, 1) * I;
+    const tiltTY = clamp(svx * 0.03, -22, 22) * clamp(L, 0, 1) * I;
     const rotTZ = clamp(svx * 0.014, -18, 18) * clamp(L, 0, 1) * I;
     for (let i = 0; i < n; i++) {
       step(peel, peelT, pk, pc, d); step(lift, liftT, lk, lc, d);
@@ -426,32 +427,34 @@
     const Ic = Math.min(I, 1.4);
 
     // ---- bend of the sticker (per strip) ----
+    // Strips are only used while the sticker is actually bending (peeling off / rolling back on).
+    // In the air it is one solid piece; the flutter comes from wobbling the whole sticker.
     const front = 1.1 - 0.82 * clamp(peel.x, 0, 1.1);     // peel line travels tail → tip (fully off the end at rest)
     const kPeel = (125 * Ic) / (0.72 * N);                  // deg per strip in the peeled part
-    const flap = (0.9 + Math.min(speed / 900, 1) * 2.6) * I; // in-air flutter amplitude
+    const flap = (1.2 + Math.min(speed / 900, 1) * 3.2) * I * lc01; // in-air wobble, degrees
+    const wX = flap * Math.sin(time * 8.3), wY = flap * 0.7 * Math.sin(time * 6.1 + 1.3);
+    const TX = tX.x + wX, TY = tY.x + wY;
     const sh = shapes[shapeName];
-    const phi = tY.x * D2R, cphi = Math.cos(phi), sphi = Math.sin(phi);
-    const lightAt = deg => {   // light from top-left-front; 0 = same as a flat sticker
+    const phi = TY * D2R, cphi = Math.cos(phi), sphi = Math.sin(phi);
+    const lightRaw = deg => {  // light from top-left-front
       const th = deg * D2R;
-      return (-0.3 * sphi * Math.cos(th) + 0.6 * Math.sin(th) + 0.75 * cphi * Math.cos(th)) / 1.006 - 0.745;
+      return (-0.3 * sphi * Math.cos(th) + 0.6 * Math.sin(th) + 0.75 * cphi * Math.cos(th)) / 1.006;
     };
+    const base0 = lightRaw(TX);  // only the bend changes the shading, not the overall tilt → no bands
     const shade = THEMES[theme].shade;
     const lightCol = v => v >= 0 ? `rgba(255,255,255,${clamp(v * 2.2, 0, 0.38).toFixed(3)})`
-                                 : `rgba(${shade},${clamp(-v * 1.1, 0, 0.6).toFixed(3)})`;
-    let cum = tX.x, maxA = 0;
+                                 : `rgba(${shade},${clamp(-v * 0.9, 0, 0.45).toFixed(3)})`;
+    let cum = TX, maxA = 0;
     for (let i = 0; i < N; i++) {
       const s = (i + 0.5) / N;
-      const aPeel = smooth(front - 0.07, front + 0.07, s) * kPeel;
-      const aAir = 1.0 * I + flap * Math.sin(time * 8.5 - s * 4.6) * (0.35 + s);
-      const ang = lerp(aPeel, aAir, lc01);
+      const ang = smooth(front - 0.07, front + 0.07, s) * kPeel * (1 - lc01);
       angs[i] = ang; maxA = Math.max(maxA, Math.abs(ang));
-      cum += ang; lights[i] = lightAt(cum);
+      cum += ang; lights[i] = lightRaw(cum) - base0;
     }
-    const isFlat = maxA < 0.06;
+    const isFlat = maxA < 0.08;
     flat.style.display = isFlat ? '' : 'none';
     chainRoot.style.visibility = isFlat ? 'hidden' : 'visible';
     if (isFlat) {
-      flatLight.style.background = lightCol(lightAt(tX.x));
       for (let i = 0; i < N; i++) shStrips[i].style.transform = 'none';
     } else {
       for (let i = 0; i < N; i++) {
@@ -460,7 +463,7 @@
         const top = i === 0 ? lights[0] : (lights[i - 1] + lights[i]) / 2;
         const bot = i === N - 1 ? lights[i] : (lights[i] + lights[i + 1]) / 2;
         S_.hl.style.background = `linear-gradient(${lightCol(top)} 0px, ${lightCol(bot)} ${h.toFixed(2)}px)`;
-        S_.bdk.style.opacity = clamp(0.12 - (lights[i] + 0.745) * 0.35, 0, 0.5).toFixed(3);
+        S_.bdk.style.opacity = clamp(0.12 - (lights[i] + base0) * 0.35, 0, 0.5).toFixed(3);
       }
     }
 
@@ -468,8 +471,8 @@
     const base = 1 / R;
     const scale = base * (1 + 0.36 * lift.x * I) * press.x;
     const upX = -3 * lc01 * I, upY = -9 * lc01 * I;
-    stk.style.transform =
-      `translate(${upX.toFixed(2)}px,${upY.toFixed(2)}px) scale(${scale.toFixed(4)}) rotateZ(${rZ.x.toFixed(2)}deg) rotateX(${tX.x.toFixed(2)}deg) rotateY(${tY.x.toFixed(2)}deg)`;
+    const rot = `rotateZ(${rZ.x.toFixed(2)}deg) rotateX(${TX.toFixed(2)}deg) rotateY(${TY.toFixed(2)}deg)`;
+    stk.style.transform = `translate(${upX.toFixed(2)}px,${upY.toFixed(2)}px) scale(${scale.toFixed(4)}) ${rot}`;
     const ox = sh.hx * S * R, oy = sh.hy * S * R;
     cur.style.transform = `translate3d(${(px.x - ox).toFixed(2)}px,${(py.x - oy).toFixed(2)}px,0)`;
 
@@ -477,14 +480,14 @@
     const sl = Math.max(0, lift.x) * I;
     const shx = 1.5 + 20 * sl, shy = 3 + 34 * sl;
     shadow.style.transform = `translate(${shx.toFixed(2)}px,${shy.toFixed(2)}px) scale(${(base * (1 + 0.12 * sl) * press.x).toFixed(4)})`;
-    shadow.firstChild.style.transform = `rotateZ(${rZ.x.toFixed(2)}deg) rotateX(${tX.x.toFixed(2)}deg) rotateY(${tY.x.toFixed(2)}deg)`;
+    shadow.firstChild.style.transform = rot;
     shadow.style.filter = `blur(${(1.2 + 11 * sl).toFixed(2)}px)`;
     shadow.style.opacity = (0.34 - 0.16 * Math.min(sl, 1)).toFixed(3);
 
     // highlight slides across with tilt + position; a click sweeps it across fast
     flashT += dt;
     const fl = flashT < 0.45 ? smooth(0, 0.45, flashT) : 1;
-    const glv = 100 - (tY.x * 1.6 - tX.x * 0.8 + (px.x / innerWidth) * 45 + 28);
+    const glv = 100 - (TY * 1.6 - TX * 0.8 + (px.x / innerWidth) * 45 + 28);
     cur.style.setProperty('--gl', (flashT < 0.45 ? lerp(-10, 110, fl) : glv).toFixed(1) + '%');
     cur.style.setProperty('--glo', (flashT < 0.45 ? 1 : 0.45 + 0.3 * lc01).toFixed(2));
 
